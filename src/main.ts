@@ -4,24 +4,54 @@ import './styles/layout.css';
 import './styles/charts.css';
 
 import { transactions, settings, persistTransactions } from './state';
-import { todayStr } from './formatters';
-import { renderKPIs } from './components/kpiGrid';
-import { renderBarChart } from './charts/barChart';
-import { renderSavingsLine } from './charts/savingsLine';
-import { renderDonutChart } from './charts/donutChart';
-import { renderRingChart } from './charts/ringChart';
+import { todayStr, monthKey } from './formatters';
+import { renderFlowBar } from './components/kpiGrid';
+import { renderBarChart, renderIncomeExpenseBar, renderCategoryBars } from './charts/barChart';
 import { renderCompoundWidget } from './components/compoundWidget';
-import { renderBudgetBars } from './components/budgetBars';
-import {
-  renderModalHTML, openModal, closeModal, saveExpense, initTransactionModal,
-} from './components/transactionModal';
+import { renderModalHTML, openModal, closeModal, saveExpense, initTransactionModal } from './components/transactionModal';
 import { renderSettingsDrawer, openSettings, closeSettings, bindSettingsDrawer } from './components/settingsDrawer';
-import { renderTable, setFilterType } from './components/transactionTable';
+import { renderTable, setFilterType, setViewMonth } from './components/transactionTable';
+import { renderImportSection, bindImport } from './components/statementImport';
+import { renderReviewModal, closeReview, commitReview } from './components/importReview';
 import { toast } from './components/toast';
 
-// ── delete confirm state ──
-let deleteTargetId: string | null = null;
+// ── Month navigation state ──
+let currentViewMonth = monthKey(todayStr());
 
+// ── Months available (for navigation) ──
+function allMonths(): string[] {
+  const keys = [...new Set(transactions.map(t => monthKey(t.date)))];
+  const cur = monthKey(todayStr());
+  if (!keys.includes(cur)) keys.push(cur);
+  return keys.sort();
+}
+
+function navigateMonth(delta: number): void {
+  const months = allMonths();
+  const idx = months.indexOf(currentViewMonth);
+  const next = months[idx + delta];
+  if (!next) return;
+  currentViewMonth = next;
+  setViewMonth(currentViewMonth);
+  updateMonthLabel();
+  renderAll();
+}
+
+function updateMonthLabel(): void {
+  const [y, m] = currentViewMonth.split('-');
+  const label = new Date(+y, +m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  const el = document.getElementById('monthLabel');
+  if (el) el.textContent = label;
+
+  // Disable next button if at current month
+  const months = allMonths();
+  const idx = months.indexOf(currentViewMonth);
+  const nextBtn = document.getElementById('nextMonthBtn') as HTMLButtonElement | null;
+  if (nextBtn) nextBtn.disabled = idx >= months.length - 1;
+}
+
+// ── Delete confirm ──
+let deleteTargetId: string | null = null;
 function openConfirm(id: string): void {
   deleteTargetId = id;
   document.getElementById('confirmOverlay')!.classList.add('open');
@@ -31,174 +61,196 @@ function closeConfirm(): void {
   deleteTargetId = null;
 }
 
-// ── CSV Export ──
+// ── CSV export ──
 function exportCSV(): void {
-  if (transactions.length === 0) { toast('No data to export.', '⚠️'); return; }
-  const h = ['Date', 'Type', 'Description', 'Category', 'Amount (₹)', 'Payment Method', 'Note', 'Recurring'];
+  if (transactions.length === 0) { toast('No data to export.', '⚠'); return; }
+  const h = ['Date', 'Type', 'Description', 'Category', 'Amount (₹)', 'Method', 'Note'];
   const rows = transactions.map(e => [
-    e.date, e.type, e.description, e.category, e.amount, e.method || '', e.note || '', e.isRecurring ? 'Yes' : 'No',
+    e.date, e.type, e.description, e.category, e.amount, e.method || '', e.note || '',
   ].map(v => `"${String(v).replace(/"/g, '""')}"`));
   const csv = [h, ...rows].map(r => r.join(',')).join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
   a.download = `ledger_frr_${todayStr()}.csv`;
   a.click();
-  toast('CSV exported!', '📥');
+  toast('Exported.', '↓');
 }
 
-// ── Render helpers ──
+// ── Render everything ──
 function renderAll(): void {
   initTransactionModal(settings);
-  renderKPIs(transactions, settings);
+  // Update import section content if needed
+  const importSec = document.getElementById('importSection');
+  if (importSec) {
+    const hasData = transactions.length > 0;
+    importSec.outerHTML = renderImportSection(hasData);
+    // Re-bind after replacing HTML
+    bindImport(renderAll);
+  }
+  renderFlowBar(transactions, settings);
   renderBarChart(transactions, settings);
-  renderSavingsLine(transactions, settings);
-  renderDonutChart(transactions);
-  renderRingChart(transactions, settings);
+  renderIncomeExpenseBar(transactions, settings);
+  renderCategoryBars(transactions, settings);
   renderCompoundWidget(transactions, settings);
-  renderBudgetSection();
   renderTable(id => openModal(id), id => openConfirm(id));
+  updateMonthLabel();
 }
 
-function renderBudgetSection(): void {
-  const el = document.getElementById('budgetBarsContent');
-  if (el) el.innerHTML = renderBudgetBars(transactions, settings);
-}
-
-// ── App shell ──
+// ── Build DOM shell ──
 function buildShell(): void {
+  const hasData = transactions.length > 0;
+
   document.getElementById('app')!.innerHTML = `
     <header>
       <div class="logo">
-        <div class="logo-mark">₹</div>
-        <div>
-          <div class="logo-text">Ledger<span>.</span></div>
-          <div class="logo-sub">Personal Finance</div>
-        </div>
+        <span class="logo-wordmark"><em>L</em>edger</span>
+        <div class="logo-dot"></div>
       </div>
+
+      <div class="header-center">
+        <button class="month-nav-btn" id="prevMonthBtn" aria-label="Previous month">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="month-label" id="monthLabel"></div>
+        <button class="month-nav-btn" id="nextMonthBtn" aria-label="Next month">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+
       <div class="header-right">
-        <div class="tab-bar" id="typeFilterBar" style="margin:0;background:transparent">
-          <button class="tab-btn active" data-tf="all">All</button>
-          <button class="tab-btn" data-tf="expense">Expenses</button>
-          <button class="tab-btn" data-tf="income">Income</button>
-        </div>
-        <button class="btn btn-ghost btn-sm" id="exportBtn">↓ CSV</button>
-        <button class="btn btn-ghost btn-sm" id="settingsBtn">⚙</button>
-        <button class="btn btn-green" id="addIncomeBtn">+ Income</button>
-        <button class="btn btn-primary" id="addExpenseBtn">+ Expense</button>
+        <button class="btn btn-ghost btn-sm" id="exportBtn" title="Export CSV">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          CSV
+        </button>
+        <button class="btn btn-ghost btn-sm" id="settingsBtn" title="Settings (⌘,)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings
+        </button>
+        <button class="btn btn-ghost btn-sm" id="addIncomeBtn" style="color:var(--green);border-color:oklch(66% 0.14 145 / 0.3)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Income
+        </button>
+        <button class="btn btn-primary btn-sm" id="addExpenseBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Expense
+        </button>
       </div>
     </header>
 
     <main>
-      <div class="kpi-grid" id="kpiGrid"></div>
+      ${renderImportSection(hasData)}
 
-      <div id="compoundStrip" class="compound-strip"></div>
+      <div class="flow-bar" id="flowBar"></div>
 
-      <div class="charts-grid">
-        <div class="panel" style="animation-delay:0.25s">
-          <div class="panel-header">
-            <span class="panel-title">Income vs Expenses</span>
-            <span class="panel-title-hint" style="font-family:'Space Mono',monospace">Last 8 months</span>
-          </div>
-          <div class="chart-panel-body"><canvas id="barChart"></canvas></div>
-        </div>
-
-        <div class="panel" style="animation-delay:0.30s">
-          <div class="panel-header">
-            <span class="panel-title">Savings Rate Trend</span>
-            <span class="panel-title-hint" style="font-family:'Space Mono',monospace">% of income saved</span>
-          </div>
-          <div class="chart-panel-body"><canvas id="savingsChart"></canvas></div>
-        </div>
-
-        <div class="panel" style="animation-delay:0.32s;display:flex;flex-direction:column">
-          <div class="panel-header">
-            <span class="panel-title">50 / 30 / 20</span>
-            <span class="panel-title-hint">E. Warren</span>
-          </div>
-          <div class="ring-wrap">
-            <div class="ring-canvas-wrap">
-              <canvas id="ringChart"></canvas>
+      <div class="body-grid">
+        <!-- LEFT: Transaction ledger -->
+        <div class="ledger-panel">
+          <div class="ledger-header">
+            <div class="ledger-title">Transactions</div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span style="font-size:11px;color:var(--muted)" id="txnCount">—</span>
             </div>
-          </div>
-          <div class="ring-legend" id="ringLegend"></div>
-        </div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:1fr 300px;gap:18px;margin-bottom:22px">
-        <div class="panel" style="animation-delay:0.35s;display:flex;flex-direction:column">
-          <div class="panel-header">
-            <span class="panel-title">By Category</span>
-            <span class="panel-title-hint">All time</span>
-          </div>
-          <div class="donut-wrap">
-            <div class="donut-canvas-wrap">
-              <canvas id="donutChart"></canvas>
-              <div class="donut-center">
-                <div class="donut-center-label">Total</div>
-                <div class="donut-center-value" id="donutCenter">₹0</div>
+            <div class="ledger-filters">
+              <input class="f-input f-search" placeholder="Search…" id="searchInput" aria-label="Search transactions"/>
+              <select class="f-input" id="filterCategory" aria-label="Filter by category"></select>
+              <select class="f-input" id="sortBy" aria-label="Sort order">
+                <option value="date-desc">Newest</option>
+                <option value="date-asc">Oldest</option>
+                <option value="amount-desc">Highest</option>
+                <option value="amount-asc">Lowest</option>
+              </select>
+              <div class="type-filter-btns" role="group" aria-label="Transaction type filter">
+                <button class="type-filter-btn active" data-tf="all">All</button>
+                <button class="type-filter-btn" data-tf="expense">Expenses</button>
+                <button class="type-filter-btn" data-tf="income">Income</button>
               </div>
             </div>
           </div>
-          <div class="panel-body" style="padding-top:8px;flex:1;overflow-y:auto">
-            <div id="legendContainer"></div>
+
+          <div style="overflow-x:auto">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th>Category</th>
+                  <th>Amount</th>
+                  <th>Note</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+            <div id="emptyState" class="empty-state" style="display:none">
+              <div class="empty-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+              </div>
+              <div class="empty-title">No transactions yet</div>
+              <div class="empty-body">Import your bank statement above, or add entries manually.</div>
+            </div>
+          </div>
+
+          <div class="pagination" id="pagination">
+            <span id="paginationInfo"></span>
+            <div class="page-btns" id="paginationBtns"></div>
           </div>
         </div>
 
-        <div class="panel" style="animation-delay:0.38s">
-          <div class="panel-header">
-            <span class="panel-title">Budget Tracker</span>
-            <span class="panel-title-hint">Ramsey / YNAB</span>
-          </div>
-          <div class="budget-section" id="budgetBarsContent"></div>
-        </div>
-      </div>
+        <!-- RIGHT: Sidebar -->
+        <div class="sidebar">
 
-      <div class="panel expense-panel">
-        <div class="panel-header">
-          <span class="panel-title">Transactions</span>
-          <span style="font-size:11px;color:var(--muted)" id="txnCount">0 entries</span>
-        </div>
-        <div class="filter-row">
-          <input class="input input-search" placeholder="Search…" id="searchInput"/>
-          <select class="input" id="filterCategory"></select>
-          <select class="input" id="filterMonth"></select>
-          <select class="input" id="sortBy">
-            <option value="date-desc">Newest First</option>
-            <option value="date-asc">Oldest First</option>
-            <option value="amount-desc">Highest Amount</option>
-            <option value="amount-asc">Lowest Amount</option>
-          </select>
-        </div>
-        <div style="overflow-x:auto">
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th><th>Description</th><th>Category</th>
-                <th>Amount</th><th>Note</th><th></th>
-              </tr>
-            </thead>
-            <tbody id="tableBody"></tbody>
-          </table>
-          <div id="emptyState" class="empty-state" style="display:none">
-            <div class="empty-icon">📭</div>
-            <p>No transactions found. Add your first entry above.</p>
+          <!-- Category breakdown -->
+          <div class="side-panel">
+            <div class="side-title">
+              This Month
+              <span class="side-title-hint">by category</span>
+            </div>
+            <div class="side-body" id="catBars"></div>
           </div>
-        </div>
-        <div class="pagination">
-          <span id="paginationInfo"></span>
-          <div class="pagination-btns" id="paginationBtns"></div>
+
+          <!-- Investment nudge -->
+          <div class="side-panel nudge-panel">
+            <div class="side-title">
+              Invest your surplus
+              <span class="side-title-hint">Buffett · Clason</span>
+            </div>
+            <div class="side-body" id="nudgePanel"></div>
+          </div>
+
+          <!-- Savings rate trend -->
+          <div class="side-panel">
+            <div class="side-title">
+              Savings rate trend
+              <span class="side-title-hint">Morgan Housel</span>
+            </div>
+            <div class="side-body" style="padding-bottom:8px">
+              <div class="savings-chart-wrap"><canvas id="barChart"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Income vs Expense -->
+          <div class="side-panel">
+            <div class="side-title">
+              Income vs Expenses
+              <span class="side-title-hint">Kiyosaki</span>
+            </div>
+            <div class="side-body" style="padding-bottom:8px">
+              <div class="chart-wrap"><canvas id="incomeExpChart"></canvas></div>
+            </div>
+          </div>
+
         </div>
       </div>
     </main>
 
     ${renderModalHTML()}
 
-    <!-- Confirm Delete Modal -->
     <div class="modal-overlay" id="confirmOverlay">
       <div class="modal confirm-modal">
-        <div class="modal-icon">🗑️</div>
-        <h3>Delete Transaction?</h3>
-        <p>This action cannot be undone. The record will be permanently removed.</p>
+        <div class="confirm-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        </div>
+        <h3>Delete transaction?</h3>
+        <p>This cannot be undone. The record will be permanently removed from local storage.</p>
         <div class="modal-actions">
           <button class="btn btn-ghost" id="cancelDeleteBtn">Cancel</button>
           <button class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
@@ -207,81 +259,78 @@ function buildShell(): void {
     </div>
 
     ${renderSettingsDrawer()}
+    ${renderReviewModal()}
 
-    <!-- Help overlay -->
     <div class="modal-overlay" id="helpOverlay">
-      <div class="modal" style="max-width:400px">
+      <div class="modal" style="max-width:380px">
         <button class="close-btn" id="closeHelpBtn">✕</button>
-        <div class="modal-title">Keyboard Shortcuts</div>
+        <div class="modal-title">Keyboard shortcuts</div>
         <table style="width:100%;border-collapse:collapse">
-          <tbody>
-            ${[
-              ['⌘/Ctrl + E', 'Add Expense'],
-              ['⌘/Ctrl + I', 'Add Income'],
-              ['⌘/Ctrl + ,', 'Open Settings'],
-              ['⌘/Ctrl + /', 'Focus Search'],
-              ['?', 'Show this help'],
-              ['Esc', 'Close any modal'],
-            ].map(([k, d]) => `
-              <tr>
-                <td style="padding:8px 0;border-bottom:1px solid var(--border2)">
-                  <code style="background:var(--surface2);border-radius:4px;padding:2px 7px;font-family:'Space Mono',monospace;font-size:11px">${k}</code>
-                </td>
-                <td style="padding:8px 0 8px 14px;border-bottom:1px solid var(--border2);font-size:13px;color:var(--muted)">${d}</td>
-              </tr>
-            `).join('')}
-          </tbody>
+          ${[
+            ['⌘ E', 'Add expense'],
+            ['⌘ I', 'Add income'],
+            ['⌘ ,', 'Settings'],
+            ['⌘ /', 'Focus search'],
+            ['⌘ ←  / →', 'Navigate months'],
+            ['?', 'This help'],
+            ['Esc', 'Close any panel'],
+          ].map(([k, d]) => `
+            <tr>
+              <td style="padding:7px 0;border-bottom:1px solid var(--border2)">
+                <span class="kbd">${k}</span>
+              </td>
+              <td style="padding:7px 0 7px 14px;border-bottom:1px solid var(--border2);font-size:12px;color:var(--muted)">${d}</td>
+            </tr>
+          `).join('')}
         </table>
       </div>
     </div>
   `;
 }
 
-// ── Bind events ──
+// ── Bind all events ──
 function bindEvents(): void {
-  // Header buttons
+  // Header actions
   document.getElementById('addExpenseBtn')!.addEventListener('click', () => openModal(null));
   document.getElementById('addIncomeBtn')!.addEventListener('click', () => {
     openModal(null);
-    // Switch to income tab after modal opens
-    setTimeout(() => document.getElementById('typeIncome')?.click(), 50);
+    setTimeout(() => document.getElementById('typeIncome')?.click(), 60);
   });
   document.getElementById('exportBtn')!.addEventListener('click', exportCSV);
   document.getElementById('settingsBtn')!.addEventListener('click', openSettings);
 
-  // Type filter tabs
-  document.getElementById('typeFilterBar')!.addEventListener('click', e => {
+  // Month nav
+  document.getElementById('prevMonthBtn')!.addEventListener('click', () => navigateMonth(-1));
+  document.getElementById('nextMonthBtn')!.addEventListener('click', () => navigateMonth(+1));
+
+  // Import
+  bindImport(renderAll);
+
+  // Transaction type filter tabs
+  document.querySelector('[role="group"]')!.addEventListener('click', e => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tf]');
     if (!btn) return;
-    document.querySelectorAll('#typeFilterBar .tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.type-filter-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     setFilterType(btn.dataset.tf as 'all' | 'expense' | 'income');
     renderTable(id => openModal(id), id => openConfirm(id));
   });
 
-  // Modal
+  // Search & sort
+  document.getElementById('searchInput')!.addEventListener('input', () =>
+    renderTable(id => openModal(id), id => openConfirm(id)));
+  document.getElementById('filterCategory')!.addEventListener('change', () =>
+    renderTable(id => openModal(id), id => openConfirm(id)));
+  document.getElementById('sortBy')!.addEventListener('change', () =>
+    renderTable(id => openModal(id), id => openConfirm(id)));
+
+  // Modal (add/edit)
   document.getElementById('modalOverlay')!.addEventListener('click', e => {
     if ((e.target as HTMLElement).id === 'modalOverlay') closeModal();
   });
   document.getElementById('closeModalBtn')!.addEventListener('click', closeModal);
   document.getElementById('cancelModalBtn')!.addEventListener('click', closeModal);
   document.getElementById('saveExpenseBtn')!.addEventListener('click', () => saveExpense(renderAll));
-
-  // Income/Expense type toggle
-  document.getElementById('typeExpense')!.addEventListener('click', () => {
-    document.getElementById('typeExpense')!.className = 'type-toggle-btn active-expense';
-    document.getElementById('typeIncome')!.className = 'type-toggle-btn';
-    // Trigger update via re-import
-    import('./components/transactionModal').then(m => (m as typeof import('./components/transactionModal') & { updateModalType?: (t: string) => void }).updateModalType?.('expense'));
-    const ev = new CustomEvent('type-change', { detail: 'expense' });
-    document.dispatchEvent(ev);
-  });
-  document.getElementById('typeIncome')!.addEventListener('click', () => {
-    document.getElementById('typeIncome')!.className = 'type-toggle-btn active-income';
-    document.getElementById('typeExpense')!.className = 'type-toggle-btn';
-    const ev = new CustomEvent('type-change', { detail: 'income' });
-    document.dispatchEvent(ev);
-  });
 
   // Delete confirm
   document.getElementById('confirmOverlay')!.addEventListener('click', e => {
@@ -295,43 +344,47 @@ function bindEvents(): void {
     persistTransactions();
     closeConfirm();
     renderAll();
-    toast('Transaction deleted.', '🗑️');
+    toast('Deleted.', '✓');
   });
 
   // Settings
   bindSettingsDrawer(renderAll);
 
-  // Search & filters
-  document.getElementById('searchInput')!.addEventListener('input', () => renderTable(id => openModal(id), id => openConfirm(id)));
-  document.getElementById('filterCategory')!.addEventListener('change', () => renderTable(id => openModal(id), id => openConfirm(id)));
-  document.getElementById('filterMonth')!.addEventListener('change', () => renderTable(id => openModal(id), id => openConfirm(id)));
-  document.getElementById('sortBy')!.addEventListener('change', () => renderTable(id => openModal(id), id => openConfirm(id)));
+  // Review modal
+  document.getElementById('reviewOverlay')!.addEventListener('click', e => {
+    if ((e.target as HTMLElement).id === 'reviewOverlay') closeReview();
+  });
+  document.getElementById('closeReviewBtn')!.addEventListener('click', closeReview);
+  document.getElementById('cancelReviewBtn')!.addEventListener('click', closeReview);
+  document.getElementById('commitReviewBtn')!.addEventListener('click', commitReview);
 
   // Help
-  document.getElementById('closeHelpBtn')!.addEventListener('click', () => document.getElementById('helpOverlay')!.classList.remove('open'));
   document.getElementById('helpOverlay')!.addEventListener('click', e => {
     if ((e.target as HTMLElement).id === 'helpOverlay') document.getElementById('helpOverlay')!.classList.remove('open');
   });
+  document.getElementById('closeHelpBtn')!.addEventListener('click', () =>
+    document.getElementById('helpOverlay')!.classList.remove('open'));
 
   // Keyboard
   document.addEventListener('keydown', e => {
     const mod = e.metaKey || e.ctrlKey;
-    if (e.key === 'Escape') { closeModal(); closeConfirm(); closeSettings(); document.getElementById('helpOverlay')!.classList.remove('open'); }
+    if (e.key === 'Escape') {
+      closeModal(); closeConfirm(); closeSettings(); closeReview();
+      document.getElementById('helpOverlay')!.classList.remove('open');
+    }
     if (mod && e.key === 'e') { e.preventDefault(); openModal(null); }
-    if (mod && e.key === 'i') { e.preventDefault(); openModal(null); setTimeout(() => document.getElementById('typeIncome')?.click(), 50); }
+    if (mod && e.key === 'i') { e.preventDefault(); openModal(null); setTimeout(() => document.getElementById('typeIncome')?.click(), 60); }
     if (mod && e.key === ',') { e.preventDefault(); openSettings(); }
     if (mod && e.key === '/') { e.preventDefault(); (document.getElementById('searchInput') as HTMLInputElement)?.focus(); }
-    if (e.key === '?' && !mod && (e.target as HTMLElement).tagName !== 'INPUT') {
+    if (mod && e.key === 'ArrowLeft')  navigateMonth(-1);
+    if (mod && e.key === 'ArrowRight') navigateMonth(+1);
+    if (e.key === '?' && !mod && (e.target as HTMLElement).tagName !== 'INPUT')
       document.getElementById('helpOverlay')!.classList.add('open');
-    }
   });
 }
 
 // ── Bootstrap ──
+setViewMonth(currentViewMonth);
 buildShell();
 bindEvents();
 renderAll();
-
-// ── Type toggle helper for modal ──
-// We re-export updateModalType so the click handlers above can reach it
-export { openModal };

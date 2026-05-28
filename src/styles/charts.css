@@ -1,15 +1,4 @@
-.chart-panel-body { padding: 16px; height: 220px; display: flex; align-items: center; justify-content: center; }
-.chart-panel-body canvas { max-height: 100%; }
-.donut-wrap { display: flex; flex-direction: column; align-items: center; padding: 14px 10px 8px; }
-.donut-canvas-wrap { width: 130px; height: 130px; position: relative; }
-.donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
-.donut-center-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-.donut-center-value { font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700; }
-.ring-wrap { display: flex; flex-direction: column; align-items: center; padding: 10px; }
-.ring-canvas-wrap { width: 160px; height: 160px; position: relative; }
-.ring-legend { display: flex; flex-direction: column; gap: 5px; padding: 8px 16px 12px; }
-.ring-legend-row { display: flex; align-items: center; gap: 8px; }
-.ring-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-.ring-name { font-size: 11px; font-weight: 600; flex: 1; }
-.ring-pct { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); }
-.ring-target { font-size: 10px; color: var(--muted); }
+.chart-wrap { height: 200px; display: flex; align-items: center; justify-content: center; }
+.chart-wrap canvas { max-height: 100%; }
+.savings-chart-wrap { height: 120px; }
+.savings-chart-wrap canvas { max-height: 100%; }
