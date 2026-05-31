@@ -1,17 +1,5 @@
--- =============================================================
--- Supabase Migrations for Ledger v4
--- =============================================================
--- Instructions:
--- 1. Go to https://supabase.com/dashboard/project/hibnbglglovutxswirov
--- 2. Open SQL Editor
--- 3. Paste this entire file into a new query
--- 4. Run it (all 9 migrations are safe to re-run)
--- =============================================================
-
--- =============================================================
--- MIGRATION 0001: Initial Schema (categories, transactions, RLS)
--- =============================================================
 -- Ledger v4 — schema + Row-Level Security (single/multi-user safe)
+-- Run this in Supabase → SQL Editor → New query → Run.
 
 -- ── transaction type ──────────────────────────────────────────────
 do $$ begin
@@ -99,10 +87,6 @@ end $$;
 drop trigger if exists trg_seed_categories on auth.users;
 create trigger trg_seed_categories after insert on auth.users
   for each row execute function public.seed_default_categories();
-
--- =============================================================
--- MIGRATION 0002: Holdings
--- =============================================================
 -- Ledger v4 — mutual-fund holdings (Phase 4: real NAV-based return tracking)
 -- Run in Supabase → SQL Editor after 0001_init.sql.
 
@@ -122,10 +106,6 @@ alter table public.holdings enable row level security;
 drop policy if exists "own holdings" on public.holdings;
 create policy "own holdings" on public.holdings
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
-
--- =============================================================
--- MIGRATION 0003: Audit Log
--- =============================================================
 -- Audit log for all data mutations
 create table if not exists public.audit_log (
   id          uuid primary key default gen_random_uuid(),
@@ -149,10 +129,6 @@ create policy "own audit log" on public.audit_log
 
 -- Index for querying by user
 create index if not exists audit_log_user_idx on public.audit_log (user_id, created_at desc);
-
--- =============================================================
--- MIGRATION 0004: NAV Cache
--- =============================================================
 -- Ledger v4 — shared NAV cache table
 -- Replaces the per-instance in-memory Map so that all serverless function
 -- instances share one copy of the AMFI NAV data via PostgreSQL.
@@ -167,12 +143,9 @@ create table if not exists public.nav_cache (
 
 -- Allow any authenticated user to read NAV data (it's public financial data).
 alter table public.nav_cache enable row level security;
+drop policy if exists "anyone can read nav cache" on public.nav_cache;
 create policy "anyone can read nav cache" on public.nav_cache
   for select using (true);
-
--- =============================================================
--- MIGRATION 0005: Performance Indexes
--- =============================================================
 -- Ledger v4 — database performance indexes
 -- All use IF NOT EXISTS so they are safe to run multiple times.
 
@@ -190,10 +163,6 @@ create index if not exists transactions_user_created_idx on public.transactions 
 
 -- Holdings lookups
 create index if not exists holdings_user_idx on public.holdings (user_id);
-
--- =============================================================
--- MIGRATION 0006: User Preferences
--- =============================================================
 -- User preferences — currency, locale, display, and theme settings.
 -- Created automatically on user signup; editable via /settings.
 
@@ -227,10 +196,6 @@ end $$;
 drop trigger if exists trg_create_prefs on auth.users;
 create trigger trg_create_prefs after insert on auth.users
   for each row execute function public.create_default_preferences();
-
--- =============================================================
--- MIGRATION 0007: Payment Methods
--- =============================================================
 -- Payment methods — user-defined transaction method labels.
 -- Seeds default methods for every existing and new user.
 
@@ -278,10 +243,6 @@ end $$;
 drop trigger if exists trg_seed_payment_methods on auth.users;
 create trigger trg_seed_payment_methods after insert on auth.users
   for each row execute function public.seed_default_payment_methods();
-
--- =============================================================
--- MIGRATION 0008: Category Groups
--- =============================================================
 -- Category groups — user-defined groupings of categories for aggregate views.
 
 create table if not exists public.category_groups (
@@ -299,10 +260,6 @@ alter table public.category_groups enable row level security;
 drop policy if exists "own category groups" on public.category_groups;
 create policy "own category groups" on public.category_groups
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
-
--- =============================================================
--- MIGRATION 0009: Notification Preferences
--- =============================================================
 -- Notification preferences — per-user opt-in flags and thresholds.
 -- Each column has a default so existing rows get the new columns automatically.
 
@@ -311,7 +268,3 @@ alter table public.user_preferences
   add column if not exists weekly_summary boolean not null default false,
   add column if not exists low_balance_alert boolean not null default false,
   add column if not exists low_balance_threshold numeric(12,2) default 1000;
-
--- =============================================================
--- END OF ALL MIGRATIONS
--- =============================================================

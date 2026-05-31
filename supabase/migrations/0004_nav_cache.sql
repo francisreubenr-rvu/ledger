@@ -12,5 +12,6 @@ create table if not exists public.nav_cache (
 
 -- Allow any authenticated user to read NAV data (it's public financial data).
 alter table public.nav_cache enable row level security;
+drop policy if exists "anyone can read nav cache" on public.nav_cache;
 create policy "anyone can read nav cache" on public.nav_cache
   for select using (true);
