@@ -1,0 +1,245 @@
+@import "tailwindcss";
+
+/* ═══════════════════════════════════════════════════════
+   Ledger — Aged Paperback design tokens (ported from v3)
+   Warm ecru paper · walnut ink · teal fountain-pen accent
+   ═══════════════════════════════════════════════════════ */
+:root {
+  --desk:       oklch(93.5% 0.019 80);
+  --bg:         oklch(93.5% 0.019 80);
+  --surface:    oklch(96.8% 0.013 86);
+  --surface2:   oklch(99.2% 0.006 88);
+  --surface3:   oklch(91.5% 0.022 78);
+
+  --ink:        oklch(28% 0.015 56);
+  --text:       oklch(28% 0.015 56);
+  --text2:      oklch(41% 0.014 58);
+  --muted:      oklch(50% 0.013 62);
+  --muted2:     oklch(63% 0.011 66);
+
+  --accent:     oklch(50% 0.10 196);
+  --accent-ink: oklch(43% 0.105 200);
+  --accent-dim: oklch(50% 0.10 196 / 0.12);
+  --accent-mid: oklch(50% 0.10 196 / 0.22);
+  --accent-line:oklch(50% 0.10 196 / 0.32);
+
+  --green:      oklch(50% 0.125 150);
+  --green-dim:  oklch(50% 0.125 150 / 0.13);
+  --red:        oklch(52% 0.165 28);
+  --red-dim:    oklch(52% 0.165 28 / 0.12);
+  --amber:      oklch(62% 0.13 68);
+
+  --border:     oklch(42% 0.02 68 / 0.22);
+  --border2:    oklch(42% 0.02 68 / 0.12);
+  --grid:       oklch(48% 0.02 80 / 0.075);
+  --margin-red: oklch(58% 0.16 27 / 0.40);
+
+  --overlay:    oklch(40% 0.02 60 / 0.42);
+
+  --wash-amber: oklch(86% 0.10 78);
+  --wash-rose:  oklch(84% 0.08 22);
+  --wash-teal:  oklch(85% 0.06 196);
+
+  --r-sm: 7px; --r: 11px; --r-lg: 16px; --r-xl: 22px; --r-pill: 9999px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tailwind v4 theme bridge — expose tokens + fonts as utilities */
+@theme inline {
+  --color-desk: var(--desk);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface2);
+  --color-surface3: var(--surface3);
+  --color-ink: var(--ink);
+  --color-text2: var(--text2);
+  --color-muted: var(--muted);
+  --color-muted2: var(--muted2);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-green: var(--green);
+  --color-red: var(--red);
+  --color-amber: var(--amber);
+  --color-borderline: var(--border);
+
+  --radius-sm: var(--r-sm);
+  --radius-DEFAULT: var(--r);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+  --font-mono: var(--font-dm-mono), "Courier New", monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { font-size: 16px; }
+
+body {
+  background-color: var(--desk);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 26px 26px;
+  background-position: -1px -1px;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: var(--accent-mid); color: var(--accent-ink); }
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: oklch(60% 0.012 66 / 0.4); border-radius: 10px;
+  border: 2px solid transparent; background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: oklch(50% 0.013 62 / 0.55); background-clip: padding-box; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+
+/* ── Paper field: flowy swirly colour-graded landing layer ── */
+.paper-field { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.blob { position: absolute; display: block; border-radius: 50%; filter: blur(70px); opacity: 0; will-change: transform, opacity; mix-blend-mode: multiply; }
+.blob-amber { width: 46vw; height: 46vw; top: -8vw; left: 28vw; background: radial-gradient(circle at 50% 50%, var(--wash-amber), transparent 68%); animation: bloom 1.3s var(--ease) 0.05s forwards, drift-a 26s 1.4s ease-in-out infinite alternate; --o: 0.55; }
+.blob-rose  { width: 40vw; height: 40vw; top: 6vw; left: 56vw; background: radial-gradient(circle at 50% 50%, var(--wash-rose), transparent 68%); animation: bloom 1.3s var(--ease) 0.18s forwards, drift-b 30s 1.5s ease-in-out infinite alternate; --o: 0.42; }
+.blob-teal  { width: 42vw; height: 42vw; top: -4vw; left: 2vw; background: radial-gradient(circle at 50% 50%, var(--wash-teal), transparent 70%); animation: bloom 1.3s var(--ease) 0.3s forwards, drift-c 28s 1.6s ease-in-out infinite alternate; --o: 0.5; }
+.swirl { position: absolute; inset: 0; width: 100%; height: 100%; }
+.swirl-line { fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-linecap: round; opacity: 0.16; stroke-dasharray: 2600; stroke-dashoffset: 2600; animation: draw 2s var(--ease) 0.25s forwards; }
+.swirl-line.s2 { stroke: oklch(58% 0.10 27); opacity: 0.13; animation-delay: 0.45s; }
+.swirl-line.s3 { stroke: oklch(62% 0.10 78); opacity: 0.13; animation-delay: 0.65s; }
+.swirl-line.s4 { stroke: var(--accent); opacity: 0.12; animation-delay: 0.85s; }
+
+@keyframes bloom { from { opacity: 0; transform: scale(0.6); } to { opacity: var(--o); transform: scale(1); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes drift-a { to { transform: translate3d(-3vw, 4vh, 0) scale(1.08) rotate(8deg); } }
+@keyframes drift-b { to { transform: translate3d(4vw, -3vh, 0) scale(1.1) rotate(-7deg); } }
+@keyframes drift-c { to { transform: translate3d(3vw, 5vh, 0) scale(1.06) rotate(6deg); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ═══════════════════════════════════════════════════════
+   Dark theme — deep warm grays with brightened accents
+   ═══════════════════════════════════════════════════════ */
+[data-theme="dark"] {
+  --desk:       oklch(12% 0.01 85);
+  --bg:         oklch(12% 0.01 85);
+  --surface:    oklch(18% 0.01 85);
+  --surface2:   oklch(22% 0.01 85);
+  --surface3:   oklch(16% 0.01 85);
+
+  --ink:        oklch(90% 0.01 85);
+  --text:       oklch(90% 0.01 85);
+  --text2:      oklch(72% 0.012 85);
+  --muted:      oklch(60% 0.015 85);
+  --muted2:     oklch(48% 0.015 85);
+
+  --accent:     oklch(65% 0.08 35);
+  --accent-ink: oklch(75% 0.08 40);
+  --accent-dim: oklch(65% 0.08 35 / 0.15);
+  --accent-mid: oklch(65% 0.08 35 / 0.25);
+  --accent-line:oklch(65% 0.08 35 / 0.35);
+
+  --green:      oklch(65% 0.12 160);
+  --green-dim:  oklch(65% 0.12 160 / 0.15);
+  --red:        oklch(65% 0.15 20);
+  --red-dim:    oklch(65% 0.15 20 / 0.15);
+  --amber:      oklch(72% 0.13 68);
+
+  --border:     oklch(42% 0.02 68 / 0.25);
+  --border2:    oklch(42% 0.02 68 / 0.14);
+  --grid:       oklch(60% 0.02 80 / 0.06);
+  --margin-red: oklch(58% 0.16 27 / 0.30);
+
+  --wash-amber: oklch(30% 0.10 78);
+  --wash-rose:  oklch(28% 0.08 22);
+  --wash-teal:  oklch(28% 0.06 196);
+
+  --overlay:    oklch(0% 0 0 / 0.6);
+}
+
+[data-theme="dark"] ::selection { background: var(--accent-dim); }
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: oklch(60% 0.015 85 / 0.25); background-clip: padding-box;
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: oklch(60% 0.015 85 / 0.4); background-clip: padding-box;
+}
+
+/* Dark mode: subdued blobs (lower opacity, reduced contrast), adjusted swirl */
+[data-theme="dark"] .blob { mix-blend-mode: screen; }
+[data-theme="dark"] .blob-amber { --o: 0.3; }
+[data-theme="dark"] .blob-rose  { --o: 0.22; }
+[data-theme="dark"] .blob-teal  { --o: 0.25; }
+[data-theme="dark"] .swirl-line { opacity: 0.1; }
+
+/* Dark mode: paper sheet shadow flip */
+[data-theme="dark"] .paper-sheet {
+  box-shadow: 0 1px 0 oklch(100% 0 0 / 0.04) inset, 0 20px 42px -30px oklch(0% 0 0 / 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  .blob-amber { opacity: 0.5; } .blob-rose { opacity: 0.38; } .blob-teal { opacity: 0.46; }
+  .swirl-line { stroke-dashoffset: 0; }
+}
+
+/* the small ₹ glyph inside Fraunces hero figure + mono metrics */
+.rupee { font-size: 0.5em; opacity: 0.5; font-style: normal; margin-right: 0.05em; vertical-align: baseline; }
+
+/* paper sheet panels + ledger red margin rule */
+.paper-sheet {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 0 oklch(100% 0 0 / 0.55) inset, 0 20px 42px -30px oklch(42% 0.03 60 / 0.5);
+  animation: fadeUp 0.5s var(--ease) both;
+}
+.ledger-panel {
+  background-image: linear-gradient(90deg, transparent 35px, var(--margin-red) 35px, var(--margin-red) 36.5px, transparent 36.5px);
+}
+@media (max-width: 640px) {
+  .ledger-panel { background-image: none; }
+  .ledger-panel .pl-\[50px\] { padding-left: 1rem; }
+}
+
+/* ═══════════════════════════════════════════════════════
+   CSS View Transitions (progressive enhancement)
+   GPU-accelerated, zero-JS page transitions
+   ═══════════════════════════════════════════════════════ */
+@view-transition {
+  navigation: auto;
+}
+
+/* Custom transition for the ledger panel — fades smoothly on month nav */
+::view-transition-old(ledger-panel) {
+  animation: vt-fade-out 0.15s ease;
+}
+::view-transition-new(ledger-panel) {
+  animation: vt-fade-in 0.2s ease;
+}
+
+/* Dialog overlay — smooth open/close animation */
+.dialog-overlay {
+  view-transition-name: dialog-overlay;
+}
+
+@keyframes vt-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes vt-fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+/* Respect reduced motion — disable all view transitions */
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}

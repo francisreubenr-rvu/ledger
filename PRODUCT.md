@@ -25,21 +25,23 @@ Personal, honest, a little urgent. Like a smart older friend who says "₹500/mo
 - "Budgeting apps for Gen Z" (pastel + emoji-heavy)
 - Trading platforms (red/green tick tape aesthetic)
 
-## Strategic Principles
-1. **Import first** — The bank statement upload is the most important interaction. It must be the first thing a user sees and trivially easy.
-2. **Savings rate is the hero number** — Not total spent. The % saved this month. That's what changes behavior.
-3. **The investment nudge is personal** — Always show: "Your surplus = ₹X → SIP of ₹500/mo for 10yr = ₹1.15L"
-4. **No card grid** — KPIs as a compact horizontal flow, not a 2×4 card grid
-5. **Numbers in mono** — All rupee amounts in DM Mono. Precision reads as trustworthy.
-6. **Categories reflect student life** — Zomato, metro pass, exam fees, textbooks, hostel, not "Dining" as a vague category
+## Strategic Principles (honest-ledger rework)
+1. **Every number is real** — No figure is assumed, seeded, or carried over from settings. Income is only money actually received; if a month has no income, income is ₹0 and the savings rate is "—", never a fabricated 100%.
+2. **No false features** — Nothing speculative or decorative. No SIP/compound projections, no aspirational target frameworks (50/30/20, conscious-spending buckets), no name-drops. Every control does something.
+3. **Show everything, count honestly** — All transactions are displayed, including own-account moves, which carry a third type **Transfer**: visible in the ledger but excluded from Income, Expense, and Savings math (moving your own money is neither).
+4. **The viewed month drives everything** — The hero summary, category breakdown, and the table all reflect the same month you've navigated to.
+5. **Savings rate is the hero number** — (income − expense) ÷ income for the viewed month, shown only when there's real income; otherwise the honest net amount.
+6. **No card grid** — KPIs as a compact horizontal flow (Income · Spent · Net · Transfers), not a 2×4 card grid.
+7. **Numbers in mono** — All rupee amounts in DM Mono. Precision reads as trustworthy.
+8. **Categories reflect student life** — Zomato, metro pass, textbooks, hostel, not "Dining" as a vague category.
 
 ## Key Features
-- Bank statement upload: CSV from HDFC/SBI/ICICI/Kotak/Axis/any
+- Bank statement upload: CSV from HDFC/SBI/ICICI/Kotak/Axis/any, with import review
 - Auto-categorization: keyword matching against Indian merchant names
-- Import review: user corrects auto-assigned categories before committing
-- Monthly flow summary: Income → Expenses → Saved (₹ + %)
-- Investment nudge: dynamic SIP calculator based on actual surplus
-- 50/30/20 breakdown: visual but compact
-- Category breakdown: horizontal bars, not donut chart as primary
-- Transaction stream: chronological, date-grouped, feels like a ledger page
-- Settings: pre-seeded with ₹10,000 income, ₹6,200 fixed costs
+- Transaction types: **income · expense · transfer** (transfers excluded from money math)
+- Per-viewed-month summary: Income · Spent · Net (+ Transfers shown but not counted), and savings rate when income exists
+- Category breakdown: horizontal bars, share of the viewed month's spending
+- Monthly trend: savings rate month-by-month, and income vs spending
+- Transaction stream: chronological, date-grouped, all entries, feels like a ledger page
+- Export all transactions to CSV
+- No settings: there is nothing to configure because nothing is assumed

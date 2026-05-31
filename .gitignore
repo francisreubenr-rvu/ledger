@@ -4,9 +4,19 @@
 *.csv
 *.pdf
 
-# Build output
-dist/
+# dependencies
 node_modules/
+legacy/node_modules/
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# build output
+dist/
+/build
 
 # OS artifacts
 .DS_Store
@@ -17,6 +27,7 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Env
+# Env / secrets
 .env
-.env.local
+.env*.local
+.vercel
