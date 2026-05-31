@@ -1,6 +1,4 @@
-import type { NextResponse } from 'next/server';
-
-export function addSecurityHeaders(response: NextResponse): NextResponse {
+export function addSecurityHeaders(response: Response): Response {
   // Content Security Policy
   const csp = [
     "default-src 'self'",
