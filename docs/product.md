@@ -1,13 +1,13 @@
 # PRODUCT.md — Ledger
 
 ## Product Purpose
-A personal finance ledger for a college student in India with a ₹10,000/month stipend. The app tracks expenses, income, and savings — and specifically helps the user understand how to start investing even on a tight budget. The defining feature is bank statement import (CSV/Excel from HDFC, SBI, ICICI, etc.) that auto-categorizes Indian transactions by keyword matching, so the user never has to type in every Zomato order.
+A personal finance ledger for a college student in India on a small monthly stipend. The app tracks expenses, income, and savings — and specifically helps the user understand how to start investing even on a tight budget. The defining feature is bank statement import (CSV/Excel from HDFC, SBI, ICICI, etc.) that auto-categorizes Indian transactions by keyword matching, so the user never has to type in every Zomato order.
 
 ## Register
 product
 
 ## Users
-**Primary user**: Francis Reuben R — a 20-something CS student in India. Receives ₹10,000/month. Fixed costs: metro ₹3,200/mo, bus ₹1,000/mo, Claude subscription ₹2,000/mo — leaving ₹3,800/month for food, books, entertainment, and potential investment. Opens the app on a laptop, sometimes phone, most often late evening in a hostel room or café.
+**Primary user**: a CS student in India with a small monthly stipend and fixed travel costs, which leaves little for food, books, going out and investing. Opens the app on a laptop, sometimes phone, most often late evening in a hostel room or café.
 
 **What they want**:
 1. Drop in their bank CSV and have it all appear, categorized
