@@ -1,70 +1,63 @@
-# Ledger
+<p align="center">
+  <img src="docs/images/banner.webp" alt="Ledger, an honest money notebook. A sample page lists a stipend, a metro pass and textbooks. A move to savings is marked as not counted, and the page shows 74 percent of income saved." width="100%">
+</p>
 
-A personal finance ledger. Every number is real: income, expense, and own-account **transfers** are tracked separately, and transfers are never counted as income or spending. Warm "paperback notebook" UI.
+Ledger turns a bank statement into a page you can read. It sorts each payment, shows what you saved this month, and never counts moving your own money as earning or spending it.
 
-## Stack
-- **Next.js 15** (App Router, React 19, TypeScript)
-- **Tailwind CSS v4** + hand-built components, paperback OKLCH design tokens
-- **Supabase** — Postgres, Auth, Row-Level Security
-- **Chart.js** (via react-chartjs-2) · **PapaParse** (CSV import)
-- Deploy target: **Vercel**
+## The one rule
 
-## Setup
+**Every number is real.** If no income came in this month, Ledger says so instead of showing a made-up percentage. Moves between your own accounts stay visible, but they're left out of the sums.
 
-### 1. Install
-```bash
-npm install
-```
+## What it does
 
-### 2. Environment
-Copy `.env.example` to `.env.local` and fill in your Supabase project values
-(Project Settings → API):
-```
-NEXT_PUBLIC_SUPABASE_URL=...
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
-```
-Optional integration keys (Phase 4/5) can be left blank.
-
-### 3. Database
-In the Supabase dashboard → **SQL Editor**, run the migration:
-```
-supabase/migrations/0001_init.sql
-```
-This creates `transactions` + `categories`, enables RLS (every row scoped to its
-owner), and auto-seeds default categories for each new user.
-
-### 4. Auth (single-user convenience)
-For a private single-user app, Supabase → **Authentication → Providers → Email**:
-turn **Confirm email** off so sign-in is instant. (Leave it on if you prefer
-email confirmation.)
-
-### 5. Run
-```bash
-npm run dev      # http://localhost:3000
-```
-Create your account on `/login`, then use the **Import statement** banner to load
-the segregated Dec 2025 – Apr 2026 transactions (idempotent — safe to re-run).
-
-## Scripts
-| command | purpose |
+| | |
 |---|---|
-| `npm run dev` | dev server (port 3000) |
-| `npm run build` | production build |
-| `npm run start` | serve the production build |
-| `npm run typecheck` | `tsc --noEmit` |
+| **Import** | Reads CSV statements from HDFC, SBI, ICICI, Kotak, Axis and other banks. You check the rows before they're saved, and importing twice doesn't add them twice |
+| **Sorting** | Recognises Indian shops and services by name. With a key, AI helps with the rest |
+| **This month** | Savings rate, income, spending and transfers, next to last month |
+| **Charts** | Where money went, a calendar of spending days, and how your savings rate moves |
+| **Repeats** | Finds payments that come back every month |
+| **Mutual funds** | Values your holdings with the public AMFI price feed |
+| **Leave any time** | Export your data, or delete your account |
 
-## Architecture
-```
-app/            routes: / (gate) · /login · /ledger · actions.ts (server actions)
-components/     ledger/ (app, dialog, charts) · paper-field.tsx
-lib/            supabase/{client,server,middleware} · metrics · format · categories · queries
-supabase/       migrations/0001_init.sql
-types/          index.ts · database.ts
-imports/        statement_all_2025-12_2026-04.json  (segregated seed)
-```
-The previous vanilla-TS/Vite version is preserved at git tag `v3-vanilla`.
+## Run it
 
-## Roadmap (opt-in, each independent)
-- **AI auto-categorization** — OpenRouter or Gemini (server-side key); keyword fallback when absent.
-- **Mutual-fund NAV** — free AMFI feed, real return tracking on manual holdings.
-- **Zerodha Kite** — live holdings/value (paid ₹500/mo, daily token; off by default).
+You need Node.js 20 or newer and a [Supabase](https://supabase.com) project.
+
+**1. Set up the database.** In Supabase, open the SQL Editor and run [`supabase/all_migrations.sql`](supabase/all_migrations.sql). Each person can only see their own rows.
+
+**2. Start the app.**
+
+```bash
+git clone https://github.com/francisreubenr-rvu/ledger.git
+cd ledger
+npm install
+cp .env.example .env.local     # fill in the Supabase values
+npm run dev
+```
+
+Open `http://localhost:3000` and make an account. With no statement to hand, you can [load sample data](docs/sample-data.md) instead.
+
+> [!TIP]
+> If you're the only user, turn off **Confirm email** in Supabase under Authentication, Providers, Email. Sign-in is then instant.
+
+| Command | What it does |
+|---|---|
+| `npm test` | Runs the tests |
+| `npm run typecheck` | Checks the types |
+| `npm run build` | Makes a production build |
+
+AI sorting, sign-up protection and other extras are optional. [`.env.example`](.env.example) explains each key.
+
+## Files
+
+```text
+app/          pages, server actions and API routes
+components/   the ledger, charts and dialogs
+lib/          sums, sorting, statement reading and exports
+supabase/     the database
+docs/         design, product notes and sample data
+e2e/          a browser test
+```
+
+Made with Next.js 15, React 19, TypeScript, Tailwind CSS 4, Supabase and Chart.js. [docs/design.md](docs/design.md) explains the paperback look.
