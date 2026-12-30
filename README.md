@@ -31,7 +31,7 @@ You need Node.js 20 or newer and a [Supabase](https://supabase.com) project.
 ```bash
 git clone https://github.com/francisreubenr-rvu/ledger.git
 cd ledger
-npm install
+npm install --legacy-peer-deps
 cp .env.example .env.local     # fill in the Supabase values
 npm run dev
 ```
